@@ -7,7 +7,8 @@ The system supports role-based behavior for Admin, Owner, and User accounts, pre
 ## Live Application
 
 ```text
-placeholder
+FrontEnd : https://meeting.hanlinaung.dev
+Backend : https://meetingapi.hanlinaung.dev
 ```
 
 ## Tech Stack
