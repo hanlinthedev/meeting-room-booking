@@ -1,0 +1,236 @@
+@baseUrl = http://localhost:4000/api
+
+@adminUserId = d2ef7466-5413-48de-8ded-d8aae59a70a1
+@ownerUserId = f2a10d8d-3c70-47ab-903a-ad401e817151
+@normalUserId = bd04369b-226f-4f1c-8f9b-89927398c952
+
+@targetUserId = f4caa7da-d225-4205-aee0-c85cf5cd64c3
+@bookingId = 00000000-0000-0000-0000-000000000000
+
+
+### Health check
+GET {{baseUrl}}/health
+
+
+### List users as admin
+GET {{baseUrl}}/users
+X-User-Id: {{adminUserId}}
+
+
+### List users as owner — expected 403
+GET {{baseUrl}}/users
+X-User-Id: {{ownerUserId}}
+
+
+### List users as normal user — expected 403
+GET {{baseUrl}}/users
+X-User-Id: {{normalUserId}}
+
+
+### Create user as admin
+POST {{baseUrl}}/users
+Content-Type: application/json
+X-User-Id: {{adminUserId}}
+
+{
+  "name": "New User",
+  "role": "USER"
+}
+
+
+### Create owner as admin
+POST {{baseUrl}}/users
+Content-Type: application/json
+X-User-Id: {{adminUserId}}
+
+{
+  "name": "New Owner",
+  "role": "OWNER"
+}
+
+
+### Create user as owner — expected 403
+POST {{baseUrl}}/users
+Content-Type: application/json
+X-User-Id: {{ownerUserId}}
+
+{
+  "name": "Unauthorized User",
+  "role": "USER"
+}
+
+
+### Change user role as admin
+PATCH {{baseUrl}}/users/{{targetUserId}}/role
+Content-Type: application/json
+X-User-Id: {{adminUserId}}
+
+{
+  "role": "OWNER"
+}
+
+
+### Change own admin role — expected 400
+PATCH {{baseUrl}}/users/{{adminUserId}}/role
+Content-Type: application/json
+X-User-Id: {{adminUserId}}
+
+{
+  "role": "USER"
+}
+
+
+### Delete user as admin
+DELETE {{baseUrl}}/users/{{targetUserId}}
+X-User-Id: {{adminUserId}}
+
+
+### Delete own admin account — expected 400
+DELETE {{baseUrl}}/users/{{adminUserId}}
+X-User-Id: {{adminUserId}}
+
+
+### List all bookings as admin
+GET {{baseUrl}}/bookings
+X-User-Id: {{adminUserId}}
+
+
+### List all bookings as owner
+GET {{baseUrl}}/bookings
+X-User-Id: {{ownerUserId}}
+
+
+### List all bookings as normal user
+GET {{baseUrl}}/bookings
+X-User-Id: {{normalUserId}}
+
+
+### Create booking as normal user
+POST {{baseUrl}}/bookings
+Content-Type: application/json
+X-User-Id: {{normalUserId}}
+
+{
+  "startTime": "2026-07-20T09:00:00+06:30",
+  "endTime": "2026-07-20T10:00:00+06:30"
+}
+
+
+### Create back-to-back booking — allowed
+POST {{baseUrl}}/bookings
+Content-Type: application/json
+X-User-Id: {{normalUserId}}
+
+{
+  "startTime": "2026-07-20T10:00:00+06:30",
+  "endTime": "2026-07-20T11:00:00+06:30"
+}
+
+
+### Create partially overlapping booking — expected 409
+POST {{baseUrl}}/bookings
+Content-Type: application/json
+X-User-Id: {{normalUserId}}
+
+{
+  "startTime": "2026-07-20T09:30:00+06:30",
+  "endTime": "2026-07-20T10:30:00+06:30"
+}
+
+
+### Create identical booking — expected 409
+POST {{baseUrl}}/bookings
+Content-Type: application/json
+X-User-Id: {{normalUserId}}
+
+{
+  "startTime": "2026-07-20T09:00:00+06:30",
+  "endTime": "2026-07-20T10:00:00+06:30"
+}
+
+
+### Create contained booking — expected 409
+POST {{baseUrl}}/bookings
+Content-Type: application/json
+X-User-Id: {{normalUserId}}
+
+{
+  "startTime": "2026-07-20T09:15:00+06:30",
+  "endTime": "2026-07-20T09:45:00+06:30"
+}
+
+
+### Create booking with invalid range — expected 400
+POST {{baseUrl}}/bookings
+Content-Type: application/json
+X-User-Id: {{normalUserId}}
+
+{
+  "startTime": "2026-07-20T11:00:00+06:30",
+  "endTime": "2026-07-20T10:00:00+06:30"
+}
+
+
+### Create booking with invalid datetime — expected 400
+POST {{baseUrl}}/bookings
+Content-Type: application/json
+X-User-Id: {{normalUserId}}
+
+{
+  "startTime": "not-a-date",
+  "endTime": "2026-07-20T10:00:00+06:30"
+}
+
+
+### Delete own booking as normal user
+DELETE {{baseUrl}}/bookings/{{bookingId}}
+X-User-Id: {{normalUserId}}
+
+
+### Delete any booking as owner
+DELETE {{baseUrl}}/bookings/{{bookingId}}
+X-User-Id: {{ownerUserId}}
+
+
+### Delete any booking as admin
+DELETE {{baseUrl}}/bookings/{{bookingId}}
+X-User-Id: {{adminUserId}}
+
+
+### Usage summary as owner
+GET {{baseUrl}}/bookings/reports/usage-summary
+X-User-Id: {{ownerUserId}}
+
+
+### Usage summary as admin
+GET {{baseUrl}}/bookings/reports/usage-summary
+X-User-Id: {{adminUserId}}
+
+
+### Usage summary as normal user — expected 403
+GET {{baseUrl}}/bookings/reports/usage-summary
+X-User-Id: {{normalUserId}}
+
+
+### Bookings grouped by user as owner
+GET {{baseUrl}}/bookings/reports/grouped-by-user
+X-User-Id: {{ownerUserId}}
+
+
+### Bookings grouped by user as admin
+GET {{baseUrl}}/bookings/reports/grouped-by-user
+X-User-Id: {{adminUserId}}
+
+
+### Bookings grouped by user as normal user — expected 403
+GET {{baseUrl}}/bookings/reports/grouped-by-user
+X-User-Id: {{normalUserId}}
+
+
+### Protected request without X-User-Id — expected 401
+GET {{baseUrl}}/bookings
+
+
+### Protected request with unknown user — expected 401
+GET {{baseUrl}}/bookings
+X-User-Id: 00000000-0000-0000-0000-000000000099
